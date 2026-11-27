@@ -16,6 +16,7 @@
   (unwind-protect
       (progn
         (make-directory pkg)
+        (copy-directory (expand-file-name "docs" root) (expand-file-name "docs" pkg))
         (dolist (file '("README.md" "agent-review.el" "agent-review-side.el"
                         "agent-review-thread.el" "agent-review-links.el" "agent-review-treemacs.el"))
           (copy-file (expand-file-name file root) (expand-file-name file pkg)))
