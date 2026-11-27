@@ -10,26 +10,29 @@ your buffer when you’re ready.
 You need Emacs 29.1 or later, classic Herdr running on the same machine, and
 at least one agent in Herdr for your first review.
 
-1. **Build the package.** From this checkout, run:
-
-   ```sh
-   make package
-   ```
-
-2. **Install it in Emacs.** The dependencies are Treemacs, vterm, Magit,
-   websocket, and transient. If you already use MELPA and your archive index
-   is current, go straight to `M-x package-install-file`. Otherwise, add
-   this to your init file, evaluate it, and run `M-x package-refresh-contents`:
+1. **Enable MELPA** if you haven’t already. Emacs uses its package archives
+   to resolve Treemacs, vterm, Magit, websocket, and transient. Add this to
+   your init file, evaluate it, and run `M-x package-refresh-contents` once:
 
    ```elisp
    (require 'package)
    (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
    ```
 
-   Run `M-x package-install-file` and choose **`dist/agent-review-0.1.0.tar`**.
-   Emacs installs the declared dependencies. To open a live terminal, vterm
-   also needs its native module. If vterm prompts to build it, follow its
-   build instructions.
+2. **Install the checkout directly in Emacs.** Run
+   **`C-u M-x package-vc-install-from-checkout RET`**, choose the
+   `emacs-agent-review/` directory, and enter **`agent-review`** at the
+   package-name prompt. The prefix lets you specify the Lisp package name,
+   which differs from the checkout’s directory name. Equivalently, while
+   visiting this README, evaluate:
+
+   ```elisp
+   (package-vc-install-from-checkout default-directory "agent-review")
+   ```
+
+   Emacs links to this checkout and generates the autoloads. Keep the
+   checkout in place. To open a live terminal, vterm also needs its native
+   module. If vterm prompts to build it, follow its build instructions.
 
 3. **Check the connection.** Open `M-x treemacs` and expand **Herdr agents**.
    You should see the same agents as in `herdr agent list`. If that command
@@ -128,8 +131,10 @@ Emacs and the agent, then send a new request.
 | [agent-review-links.el](agent-review-links.el) | Terminal links, Codex transcript lookup, and mouse forwarding. |
 | [agent-review-tests.el](agent-review-tests.el) | Workflow and regression tests. Run `make test` with the package dependencies installed. |
 
-To work from source, add this directory to `load-path` and evaluate
-`(require 'agent-review)`. The vendored modules provide the Ediff buffer
+To distribute a standalone archive, run `make package`. Recipients can use
+`M-x package-install-file` on the resulting tarball in `dist/`.
+
+The vendored modules provide the Ediff buffer
 builder and optional Claude IDE server. Their license is in
 [vendor/claude-code-ide/LICENSE](vendor/claude-code-ide/LICENSE) and ships in the
 archive as `LICENSE.upstream`. [Pinned upstream source](https://github.com/manzaltu/claude-code-ide.el/tree/3e742ae7da47ef61091cc45d0f9e11172c376431)
