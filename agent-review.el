@@ -26,7 +26,7 @@
 
 (declare-function magit-current-file "magit-git" ())
 
-(let ((vendor (expand-file-name "vendor/claude-code-ide"
+(let ((vendor (expand-file-name "lisp"
                                 (file-name-directory (or load-file-name buffer-file-name)))))
   (when (file-directory-p vendor)
     (add-to-list 'load-path vendor)))

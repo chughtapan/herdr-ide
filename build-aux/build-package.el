@@ -3,7 +3,7 @@
 (require 'package)
 (require 'tar-mode)
 
-(let* ((root (file-name-directory load-file-name))
+(let* ((root (expand-file-name "../" (file-name-directory load-file-name)))
        (descriptor (with-temp-buffer
                      (insert-file-contents (expand-file-name "agent-review.el" root))
                      (package-buffer-info)))
@@ -12,7 +12,7 @@
        (staging (make-temp-file "agent-review-build-" t))
        (pkg (expand-file-name name staging))
        (archive (expand-file-name (concat name ".tar") staging))
-       (vendor (expand-file-name "vendor/claude-code-ide" root)))
+       (vendor (expand-file-name "lisp" root)))
   (unwind-protect
       (progn
         (make-directory pkg)

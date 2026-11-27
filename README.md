@@ -5,69 +5,29 @@ select a few lines and ask the agent about them. The reply appears beside the
 selection. You can also request an edit, compare it in Ediff, and apply it to
 your buffer when you’re ready.
 
-## Install
+## Quick start
 
-You need Emacs 29.1 or later, classic Herdr running on the same machine, and
-at least one agent in Herdr for your first review.
-
-### With straight.el
-
-Add this to `init.el` after your straight.el bootstrap, adjusting the checkout
-path to match your machine:
+With Emacs 29.1 or newer, classic Herdr running locally, and straight.el
+already set up, add this to your `init.el`. Use the path where you keep this
+checkout:
 
 ```elisp
 (straight-use-package
- '(agent-review
-   :type nil
-   :local-repo "~/dev/moltzap-wt/emacs-agent-review"
-   :files ("agent-review*.el" "vendor/claude-code-ide/*.el"
-           (:exclude "agent-review-tests.el" "agent-review-autoloads.el" "agent-review-pkg.el"))))
+ '(agent-review :type nil :local-repo "~/src/emacs-agent-review"))
 ```
 
-Restart Emacs and open `M-x treemacs`. Expand **Herdr agents** to see your
-running agents. Straight builds the package from your checkout and loads its
-autoloads at startup. Opening agent terminals requires vterm’s native module.
+Evaluate the form or restart Emacs. Start an agent in Herdr as usual. Open
+a source file in its working directory, select a few lines, and run
+**`M-x agent-review-ask`**. Click the inline reply to read the answer.
 
-### With the built-in package manager
+To see your agents, open `M-x treemacs` and expand **Herdr agents**.
+Opening a live terminal uses vterm’s native module. If vterm prompts to
+build it, follow its build instructions.
 
-1. **Enable MELPA** if you haven’t already. Emacs uses its package archives
-   to resolve Treemacs, vterm, Magit, websocket, and transient. Add this to
-   your init file, evaluate it, and run `M-x package-refresh-contents` once:
+## Review code
 
-   ```elisp
-   (require 'package)
-   (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
-   ```
-
-2. **Install the checkout directly in Emacs.** Run
-   **`C-u M-x package-vc-install-from-checkout RET`**, choose the
-   `emacs-agent-review/` directory, and enter **`agent-review`** at the
-   package-name prompt. The prefix lets you specify the Lisp package name,
-   which differs from the checkout’s directory name. Equivalently, while
-   visiting this README, evaluate:
-
-   ```elisp
-   (package-vc-install-from-checkout default-directory "agent-review")
-   ```
-
-   Emacs links to this checkout and generates the autoloads. Keep the
-   checkout in place. To open a live terminal, vterm also needs its native
-   module. If vterm prompts to build it, follow its build instructions.
-
-3. **Check the connection.** Open `M-x treemacs` and expand **Herdr agents**.
-   You should see the same agents as in `herdr agent list`. If that command
-   works in your shell but Emacs cannot find Herdr, set its path in your init:
-
-   ```elisp
-   (setq agent-review-herdr-program "/absolute/path/to/herdr")
-   ```
-
-## Ask your first question
-
-Start an agent in Herdr as usual. Open a file in its working directory,
-select a function, and run **`M-x agent-review-ask`**. Try “Why does this
-function need the fallback?” With no active region, Ask sends the current line.
-You can also select lines within a single Magit hunk.
+Try asking “Why does this function need the fallback?” With no active region,
+Ask sends the current line. You can also select lines within a single Magit hunk.
 
 Keep editing. When the answer arrives, click the inline reply. If you’ve
 changed the selection or closed the buffer, run `M-x agent-review-read-reply`
@@ -140,6 +100,18 @@ Emacs and the agent, then send a new request.
 | `agent-review-copy` | Copy a draft for another client, such as Herdr Core’s Agent Fleet composer. Drafts are ordinary buffers, one per worktree or source directory. |
 | `agent-review-connect-ide` | Experimental Claude integration. Run in a Claude attachment, then enter `/ide` in Claude and select Emacs. One endpoint serves each checkout. Close the attachment or use `agent-review-disconnect-ide` to disconnect. |
 
+## Other installation options
+
+**Using the built-in package manager?** Enable MELPA in `package-archives`
+and refresh the index with `M-x package-refresh-contents`. In the checkout,
+open this README and evaluate
+`(package-vc-install-from-checkout default-directory "agent-review")`.
+Emacs links the checkout and installs its dependencies.
+
+**Treemacs shows Herdr unavailable?** Check `herdr agent list` in a shell.
+If it works there, set `agent-review-herdr-program` in your init file to the
+absolute path printed by `command -v herdr`.
+
 ## Read the code
 
 | File | Start here for |
@@ -156,5 +128,5 @@ To distribute a standalone archive, run `make package`. Recipients can use
 
 The vendored modules provide the Ediff buffer
 builder and optional Claude IDE server. Their license is in
-[vendor/claude-code-ide/LICENSE](vendor/claude-code-ide/LICENSE) and ships in the
+[lisp/LICENSE](lisp/LICENSE) and ships in the
 archive as `LICENSE.upstream`. [Pinned upstream source](https://github.com/manzaltu/claude-code-ide.el/tree/3e742ae7da47ef61091cc45d0f9e11172c376431)
