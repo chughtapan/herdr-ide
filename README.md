@@ -10,6 +10,26 @@ your buffer when you’re ready.
 You need Emacs 29.1 or later, classic Herdr running on the same machine, and
 at least one agent in Herdr for your first review.
 
+### With straight.el
+
+Add this to `init.el` after your straight.el bootstrap, adjusting the checkout
+path to match your machine:
+
+```elisp
+(straight-use-package
+ '(agent-review
+   :type nil
+   :local-repo "~/dev/moltzap-wt/emacs-agent-review"
+   :files ("agent-review*.el" "vendor/claude-code-ide/*.el"
+           (:exclude "agent-review-tests.el" "agent-review-autoloads.el" "agent-review-pkg.el"))))
+```
+
+Restart Emacs and open `M-x treemacs`. Expand **Herdr agents** to see your
+running agents. Straight builds the package from your checkout and loads its
+autoloads at startup. Opening agent terminals requires vterm’s native module.
+
+### With the built-in package manager
+
 1. **Enable MELPA** if you haven’t already. Emacs uses its package archives
    to resolve Treemacs, vterm, Magit, websocket, and transient. Add this to
    your init file, evaluate it, and run `M-x package-refresh-contents` once:
