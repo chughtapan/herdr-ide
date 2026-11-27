@@ -183,13 +183,9 @@
   (let* ((dir temporary-file-directory)
          (rows (list (list "p1" (vector "writer" "Claude" "" "p1" dir))
                      (list "p2" (vector "reader" "Claude" "" "p2" dir))))
-         (original-require (symbol-function 'require))
          sessions stopped)
-    (cl-letf (((symbol-function 'require)
-               (lambda (feature &rest args)
-                 (if (eq feature 'claude-code-ide) feature
-                   (apply original-require feature args))))
-              ((symbol-function 'agent-review--entries) (lambda () rows))
+    (require 'claude-code-ide)
+    (cl-letf (((symbol-function 'agent-review--entries) (lambda () rows))
               ((symbol-function 'claude-code-ide-mcp-create-session)
                (lambda (_ id _) (push id sessions) id))
               ((symbol-function 'claude-code-ide-mcp--sessions-for-project)
@@ -211,6 +207,40 @@
         (kill-buffer (current-buffer)))
       (should (equal stopped '("herdr/p1")))
       (should-not sessions))))
+
+(ert-deftest agent-review-connected-claude-uses-upstream-selection-command ()
+  (require 'claude-code-ide)
+  (let* ((dir (make-temp-file "review-claude-selection" t))
+         (pane "p1")
+         (rows (list (list pane (vector "writer" "claude" "" pane dir))))
+         (claude-code-ide-mcp--sessions (make-hash-table :test #'equal))
+         sent)
+    (unwind-protect
+        (cl-letf (((symbol-function 'agent-review--entries) (lambda () rows))
+                  ((symbol-function 'claude-code-ide-mcp-create-session)
+                   (lambda (root id name)
+                     (puthash id (make-claude-code-ide-mcp-session
+                                  :project-dir root :instance-name name :client t :port 1234)
+                              claude-code-ide-mcp--sessions)))
+                  ((symbol-function 'claude-code-ide-mcp--stop-session) #'ignore)
+                  ((symbol-function 'claude-code-ide-mcp--send-notification)
+                   (lambda (method payload session) (setq sent (list method payload session)))))
+          (with-temp-buffer
+            (setq-local agent-review--pane-id pane)
+            (agent-review-connect-ide)
+            (let ((expected-session agent-review--ide-session))
+              (with-temp-buffer
+                (setq default-directory (file-name-as-directory dir)
+                      buffer-file-name (expand-file-name "demo.el" dir))
+                (insert "one\ntwo")
+                (set-mark (line-beginning-position))
+                (let ((transient-mark-mode t) (mark-active t))
+                  (call-interactively #'claude-code-ide-insert-at-mentioned))
+                (should (equal sent
+                               (list "at_mentioned"
+                                     `((filePath . ,buffer-file-name) (lineStart . 1) (lineEnd . 1))
+                                     expected-session)))))))
+      (delete-directory dir t))))
 
 (ert-deftest agent-review-ask-routes-by-pane-across-providers ()
   (let* ((agent-review-questions-in-side-chats nil)

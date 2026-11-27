@@ -16,22 +16,29 @@ checkout:
  '(agent-review :type nil :local-repo "~/src/emacs-agent-review"))
 ```
 
-Evaluate the form or restart Emacs. Start an agent in Herdr as usual. Open
-a source file in its working directory, select a few lines, and run
-**`M-x agent-review-ask`**. Click the inline reply to read the answer.
+Evaluate the form or restart Emacs.
 
-To see your agents, open `M-x treemacs` and expand **Herdr agents**.
-Opening a live terminal uses vterm’s native module. If vterm prompts to
-build it, follow its build instructions.
+### Ask about a line of code
+
+1. Pick an agent you already have running in Herdr. In Emacs, visit a source
+   file from its checkout and put point on a line you want explained. You can
+   also select several lines or part of a Magit diff hunk.
+2. Run **`M-x agent-review-ask`**, type a question such as “Why is this
+   fallback needed?”, and press `RET`. If Emacs offers several agents, pick
+   the one doing the work. Your question goes to a background side chat.
+3. Keep reading. When **Side chat replied** appears beside the code, click it.
+   From the keyboard, use **`M-x agent-review-read-reply`**. That command
+   also shows a pending question and keeps the original excerpt if the buffer
+   changes.
+
+If the agent asks permission to write `reply.json`, run
+`M-x agent-review-answer-request` and inspect the request. Once the agent
+publishes its answer, the inline link appears.
+
+To open a live terminal, expand **Herdr agents** in `M-x treemacs` and
+press `RET` on an agent. Live terminals use vterm’s native module.
 
 ## Review code
-
-Try asking “Why does this function need the fallback?” With no active region,
-Ask sends the current line. You can also select lines within a single Magit hunk.
-
-Keep editing. When the answer arrives, click the inline reply. If you’ve
-changed the selection or closed the buffer, run `M-x agent-review-read-reply`
-in the same checkout to see the original excerpt and answer.
 
 | What you want | What to do |
 | --- | --- |
@@ -98,7 +105,25 @@ Emacs and the agent, then send a new request.
 | `agent-review-agents` | Optional roster. Use `RET` to attach, `a` to answer, `p` to prompt, `m` for Magit or Dired, `o` for output, `n` to start, `g` to refresh, and `t` for the console. |
 | `agent-review-comment` | Collect several annotated excerpts in a draft. Use `agent-review-open` to edit it and `agent-review-submit` to send the whole draft to a classic Herdr pane. |
 | `agent-review-copy` | Copy a draft for another client, such as Herdr Core’s Agent Fleet composer. Drafts are ordinary buffers, one per worktree or source directory. |
-| `agent-review-connect-ide` | Experimental Claude integration. Run in a Claude attachment, then enter `/ide` in Claude and select Emacs. One endpoint serves each checkout. Close the attachment or use `agent-review-disconnect-ide` to disconnect. |
+
+### Use Claude’s native selection and diff tools
+
+For a conversation in the main Claude pane, you can use the bundled
+`claude-code-ide.el` integration directly:
+
+1. Open the Claude agent from Treemacs. In that terminal buffer, run
+   `M-x agent-review-connect-ide`. In Claude, enter `/ide` and choose the
+   Emacs endpoint with the port shown in the echo area.
+2. Visit a file in the same Emacs project (in a plain directory, use a file
+   in the agent’s directory). Select some lines and run
+   **`M-x claude-code-ide-insert-at-mentioned`** to insert a reference to
+   those lines into Claude’s prompt. Then type your question in Claude.
+3. When Claude requests an IDE diff, its upstream handler opens Ediff.
+   Quitting the comparison lets you accept or reject the change for Claude.
+
+One Claude IDE endpoint serves each checkout. Close the attachment or run
+`M-x agent-review-disconnect-ide` to disconnect. For an inline reply in the
+source buffer or a side conversation with another provider, use **Ask**.
 
 ## Other installation options
 
@@ -126,7 +151,9 @@ absolute path printed by `command -v herdr`.
 To distribute a standalone archive, run `make package`. Recipients can use
 `M-x package-install-file` on the resulting tarball in `dist/`.
 
-The vendored modules provide the Ediff buffer
-builder and optional Claude IDE server. Their license is in
+All providers use the upstream diff-buffer builder. On a connected Claude
+pane, upstream also handles selection tracking, file references, and native
+IDE diffs. Agent Review handles Herdr pane routing, side chats, and the
+explicit apply-to-buffer action for proposals. The upstream license is in
 [lisp/LICENSE](lisp/LICENSE) and ships in the
 archive as `LICENSE.upstream`. [Pinned upstream source](https://github.com/manzaltu/claude-code-ide.el/tree/3e742ae7da47ef61091cc45d0f9e11172c376431)

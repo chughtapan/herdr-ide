@@ -22,7 +22,6 @@
 (require 'help-mode)
 (require 'tabulated-list)
 (require 'vc-git)
-(require 'project)
 
 (declare-function magit-current-file "magit-git" ())
 
@@ -232,7 +231,7 @@
          (rows (and root (seq-filter (lambda (row) (equal root (agent-review--pane-root row)))
                                      live)))
          (last (assoc (gethash root agent-review--review-panes) rows))
-         (row (cond ((null rows) (user-error "No live Herdr agent for this directory"))
+         (row (cond ((null rows) (user-error "No live Herdr agent for %s. Start one in this directory or visit a file in its checkout" directory))
                     ((and last (not choose)) last)
                     ((null (cdr rows)) (car rows))
                     (t (let ((choices
@@ -415,6 +414,7 @@
 
 ;;;; Optional Claude IDE connection
 
+(declare-function claude-code-ide--get-working-directory "claude-code-ide" ())
 (declare-function claude-code-ide-mcp-create-session "claude-code-ide-mcp")
 (declare-function claude-code-ide-mcp--stop-session "claude-code-ide-mcp")
 (declare-function claude-code-ide-mcp--sessions-for-project "claude-code-ide-mcp")
@@ -443,8 +443,9 @@
                  (fboundp 'claude-code-ide-mcp-create-session)
                  (fboundp 'claude-code-ide-mcp--stop-session))
       (user-error "Install manzaltu/claude-code-ide.el with per-instance MCP support"))
-    (let* ((project (project-current nil dir))
-           (root (expand-file-name (if project (project-root project) dir)))
+    ;; Use the same project identity as the upstream selection commands.
+    (let* ((default-directory dir)
+           (root (claude-code-ide--get-working-directory))
            (id (concat "herdr/" agent-review--pane-id))
            (sessions (claude-code-ide-mcp--sessions-for-project root)))
       (unless (memq agent-review--ide-session sessions)
