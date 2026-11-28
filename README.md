@@ -5,15 +5,25 @@ opens in a side chat, so the agent can keep working on its original task.
 
 ## Install
 
-Use Emacs 29.1 or later with classic Herdr running locally. If you use
-straight.el, add this to your init file with the path to your checkout:
+Use Emacs 29.1 or later with classic Herdr running locally.
+
+**Built-in package manager (package.el).** [Install the checkout and its dependencies](docs/usage.md#install-with-packageel).
+If Treemacs, vterm, Magit, websocket, and transient are already installed,
+you can load the checkout directly from your init file:
+
+```elisp
+(add-to-list 'load-path (expand-file-name "~/src/herdr-ide"))
+(require 'herdr-ide)
+```
+
+**Existing straight.el setup.** Add this after your straight.el bootstrap:
 
 ```elisp
 (straight-use-package
  '(herdr-ide :type nil :local-repo "~/src/herdr-ide"))
 ```
 
-Evaluate the form or restart Emacs.
+Use the path to your checkout in either example.
 
 [Upgrade from agent-review](docs/usage.md#upgrading-from-agent-review) ·
 [Install with package.el](docs/usage.md#install-with-packageel)
