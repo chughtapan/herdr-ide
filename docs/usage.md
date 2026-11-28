@@ -101,20 +101,3 @@ init file with the path to your clone.
 If Treemacs reports **Herdr unavailable**, try `herdr agent list` in your shell.
 If that succeeds, set `herdr-ide-herdr-program` in your init file to the
 absolute path printed by `command -v herdr`.
-
-## Upgrading from agent-review
-
-Replace the old init declaration with the `herdr-ide` recipe and keep the
-path to your existing checkout. If you installed the old package with
-package.el, disable its old autoloads by adding
-`(add-to-list 'package-load-list '(agent-review nil))` after loading
-`package` in `early-init.el`, or uninstall the old archive installation.
-Keep the source checkout for a local VC install. Update key bindings from
-`agent-review-ask` and `agent-review-propose` to `herdr-ide-ask` and
-`herdr-ide-propose`. Use the same prefix change for your other retained
-commands and settings. Restart Emacs to load the new autoloads.
-
-Use Treemacs for the roster and Ask for questions about selected lines.
-The earlier dashboard and draft collection commands were retired. Herdr
-keeps its existing panes and side chats. Review overlays and pending replies
-belong to the Emacs session, so finish reading them before restarting.

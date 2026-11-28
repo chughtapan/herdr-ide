@@ -25,8 +25,7 @@ once. Emacs downloads the package and activates it on subsequent launches.
  '(herdr-ide :type git :host github :repo "chughtapan/herdr-ide"))
 ```
 
-[Load a local checkout](docs/usage.md#install-with-packageel) ·
-[Upgrade from agent-review](docs/usage.md#upgrading-from-agent-review)
+[Load a local checkout](docs/usage.md#install-with-packageel)
 
 ## Work with an agent
 
