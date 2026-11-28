@@ -170,13 +170,16 @@
   (let ((snapshot (herdr-ide--snapshot (herdr-ide--result "api" "snapshot"))))
     (herdr-ide--remember (herdr-ide--format-entries (alist-get 'agents snapshot) snapshot))))
 
-(defun herdr-ide--pick ()
-  (let ((choices (mapcar (lambda (row)
-                           (cons (string-join (append (cadr row) nil) "  ")
-                                 (car row)))
-                         (herdr-ide--entries))))
-    (unless choices (user-error "No agents yet.  Run M-x herdr-ide-start"))
-    (cdr (assoc (completing-read "Herdr agent: " choices nil t) choices))))
+(defun herdr-ide--choose-row (rows prompt)
+  "Return the sole row in ROWS, or let the user choose one by name."
+  (if (cdr rows)
+      (let ((choices (mapcar (lambda (row)
+                               (let ((fields (cadr row)))
+                                 (cons (format "%s (%s, %s)" (aref fields 0)
+                                               (aref fields 1) (car row)) row)))
+                             rows)))
+        (cdr (assoc (completing-read prompt choices nil t) choices)))
+    (car rows)))
 
 ;;;; Review routing
 
@@ -207,15 +210,7 @@
      ((null rows)
       (user-error "No live Herdr agent for %s. Start one here with M-x herdr-ide-start" directory))
      ((and last (not choose)) last)
-     ((null (cdr rows)) (car rows))
-     (t
-      (let ((choices (mapcar (lambda (row)
-                               (let ((fields (cadr row)))
-                                 (cons (format "%s (%s, %s)" (aref fields 0)
-                                               (aref fields 1) (car row))
-                                       row)))
-                             rows)))
-        (cdr (assoc (completing-read "Review agent: " choices nil t) choices)))))))
+     (t (herdr-ide--choose-row rows "Review agent: ")))))
 
 (load (expand-file-name "herdr-ide-thread.el"
                         (file-name-directory (or load-file-name buffer-file-name))) nil t)
@@ -322,8 +317,6 @@
 (keymap-set herdr-ide-pane-mode-map "<mouse-1>" #'herdr-ide-mouse-open-link)
 (keymap-set herdr-ide-pane-mode-map "S-<down-mouse-1>" #'ignore)
 (keymap-set herdr-ide-pane-mode-map "S-<mouse-1>" #'herdr-ide-mouse-open-link)
-;; Also remove the old Page Up override from already-loaded keymaps.
-(keymap-unset herdr-ide-pane-mode-map "<prior>" t)
 (dolist (key '("<wheel-up>" "<wheel-down>" "<mouse-4>" "<mouse-5>"))
   (keymap-set herdr-ide-pane-mode-map key #'herdr-ide--wheel))
 
@@ -335,7 +328,8 @@
 
 (defun herdr-ide-attach (pane)
   "Open Herdr's interactive attach client for PANE in an Emacs terminal."
-  (interactive (list (herdr-ide--pick)))
+  (interactive (list (or (car (herdr-ide--choose-row (herdr-ide--entries) "Herdr agent: "))
+                         (user-error "No agents yet. Run M-x herdr-ide-start"))))
   (let* ((row (assoc pane herdr-ide--roster))
          (existing (seq-find (lambda (buffer)
                                (equal pane (buffer-local-value 'herdr-ide--pane-id buffer)))
@@ -474,17 +468,6 @@ Lisp callers may supply NAME and an initial TASK to send in the background."
 (with-eval-after-load 'treemacs
   (load herdr-ide--tree-file nil t))
 
-;; Apply the terminal layout to attachments opened with earlier versions.
-(dolist (buffer (buffer-list))
-  (with-current-buffer buffer
-    (when (derived-mode-p 'vterm-mode)
-      (when (string-match "\\`\\*Herdr pane \\([^ *]+\\)\\*\\'" (buffer-name))
-        (setq herdr-ide--pane-id (match-string 1 (buffer-name))))
-      (when (or herdr-ide--pane-id (equal (buffer-name) "*Herdr console*"))
-        (setq-local mode-line-format nil)
-        (herdr-ide--fit-terminal)
-        (herdr-ide-pane-mode 1)))))
-
 ;;;; Attention requests and background updates
 
 (defvar herdr-ide--notification-timer nil)
@@ -493,16 +476,10 @@ Lisp callers may supply NAME and an initial TASK to send in the background."
 
 (defun herdr-ide--pick-request ()
   "Visit a live agent that Herdr reports is waiting for input."
-  (let* ((rows (seq-filter (lambda (row) (equal "blocked" (aref (cadr row) 2)))
-                           (herdr-ide--entries)))
-         (choices (mapcar (lambda (row)
-                            (cons (format "%s (%s)" (aref (cadr row) 0) (car row))
-                                  (car row)))
-                          rows)))
-    (unless choices (user-error "Herdr has no pending agent requests"))
-    (if (cdr choices)
-        (cdr (assoc (completing-read "Open request: " choices nil t) choices))
-      (cdar choices))))
+  (let ((rows (seq-filter (lambda (row) (equal "blocked" (aref (cadr row) 2)))
+                          (herdr-ide--entries))))
+    (or (car (herdr-ide--choose-row rows "Open request: "))
+        (user-error "Herdr has no pending agent requests"))))
 
 (defun herdr-ide-open-request ()
   "Visit a waiting agent in its live terminal."

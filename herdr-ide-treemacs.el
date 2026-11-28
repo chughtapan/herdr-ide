@@ -144,22 +144,5 @@
            (treemacs--render-extension 'herdr-ide-herdr))
           (set-marker treemacs--projects-end end))))))
 
-(dolist (buffer (buffer-list))
-  (with-current-buffer buffer
-    (when (and (eq major-mode 'treemacs-mode) (bound-and-true-p treemacs-dom))
-      ;; Upgrade buttons already on screen when the user reloads the package.
-      (save-excursion
-        (goto-char (point-min))
-        (while (< (point) (point-max))
-          (when-let* ((btn (treemacs-current-button))
-                      ((memq (treemacs-button-get btn :state)
-                             '(treemacs-herdr-ide-herdr-open treemacs-herdr-ide-herdr-closed
-                               treemacs-herdr-ide-item-closed))))
-            (treemacs-with-writable-buffer
-             (with-silent-modifications
-               (put-text-property (line-beginning-position) (line-end-position)
-                                  'keymap herdr-ide-tree--mouse-map))))
-          (forward-line 1))))))
-
 (provide 'herdr-ide-treemacs)
 ;;; herdr-ide-treemacs.el ends here

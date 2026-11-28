@@ -18,16 +18,6 @@ writable by both Emacs and your Herdr agents if their sandboxes require it."
 (defvar herdr-ide--threads nil)
 (defvar herdr-ide--reply-timer nil)
 
-(defun herdr-ide--upgrade-thread (thread)
-  "Preserve a review created before the side-chat fields were added."
-  (if (/= (length thread) 15) thread
-    (let ((upgraded (make-herdr-ide-thread)))
-      (cl-loop for index from 1 below (length thread)
-               do (aset upgraded index (aref thread index)))
-      upgraded)))
-
-(setq herdr-ide--threads (mapcar #'herdr-ide--upgrade-thread herdr-ide--threads))
-
 (defun herdr-ide--anchored-p (thread)
   (let ((ov (herdr-ide-thread-overlay thread)))
     (when-let* ((buf (overlay-buffer ov)))
@@ -102,11 +92,6 @@ writable by both Emacs and your Herdr agents if their sandboxes require it."
     (message "Applied to %s. Save the buffer when ready" file)))
 
 (defun herdr-ide--show-thread (thread)
-  ;; Buttons created before a live reload can still hold the original record.
-  (when (= (length thread) 15)
-    (setq thread (or (cl-find (herdr-ide-thread-directory thread) herdr-ide--threads
-                              :key #'herdr-ide-thread-directory :test #'equal)
-                     (herdr-ide--upgrade-thread thread))))
   (with-help-window "*Herdr review*"
     (with-current-buffer standard-output
       (insert (herdr-ide-thread-name thread) "   " (herdr-ide-thread-anchor thread)

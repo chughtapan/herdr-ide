@@ -566,14 +566,17 @@
     (should-not (herdr-ide--codex-status-id (concat "Session: " id)))
     (should-not (herdr-ide--codex-status-id (concat card ">_ OpenAI Codex (v0.172.0)\n› Session: " id)))))
 
-(ert-deftest herdr-ide-old-reply-survives-upgrade ()
-  (let* ((thread (make-herdr-ide-thread :pane "p" :answer "Existing reply"))
-         (old (apply #'record 'herdr-ide-thread
-                     (cl-loop for i from 1 below 15 collect (aref thread i))))
-         (upgraded (herdr-ide--upgrade-thread old)))
-    (should (equal upgraded thread))
-    (should (equal (herdr-ide-thread-answer upgraded) "Existing reply"))
-    (should (eq upgraded (herdr-ide--upgrade-thread upgraded)))))
+(ert-deftest herdr-ide-choose-agent-with-duplicate-names ()
+  (let* ((first '("p1" ["worker" "codex"]))
+         (second '("p2" ["worker" "codex"]))
+         (rows (list first second)))
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (_ choices &rest _)
+                 (should (= 2 (length choices)))
+                 "worker (codex, p2)")))
+      (should (eq second (herdr-ide--choose-row rows "Agent: ")))
+      (should (eq first (herdr-ide--choose-row (list first) "Agent: ")))
+      (should-not (herdr-ide--choose-row nil "Agent: ")))))
 
 (provide 'herdr-ide-tests)
 ;;; herdr-ide-tests.el ends here
