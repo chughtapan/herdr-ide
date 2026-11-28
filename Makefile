@@ -5,4 +5,4 @@ package:
 	$(EMACS) -Q --batch -l build-aux/build-package.el
 
 test:
-	$(EMACS) -Q --batch --eval "(progn (require 'package) (package-initialize))" -L . -l agent-review-tests -f ert-run-tests-batch-and-exit
+	$(EMACS) -Q --batch --eval "(progn (require 'package) (package-initialize))" -L . -l herdr-ide-tests -f ert-run-tests-batch-and-exit

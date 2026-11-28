@@ -1,29 +1,29 @@
-;;; agent-review-treemacs.el --- Herdr nodes for Treemacs -*- lexical-binding: t; -*-
+;;; herdr-ide-treemacs.el --- Herdr nodes for Treemacs -*- lexical-binding: t; -*-
 
 (require 'treemacs)
 (require 'treemacs-treelib)
 
-(defvar agent-review--roster)
-(defvar agent-review--offline)
-(declare-function agent-review--entries "agent-review")
-(declare-function agent-review-attach "agent-review" (pane))
-(declare-function agent-review-answer-request "agent-review" (pane))
-(declare-function agent-review-start "agent-review" (dir kind name task))
-(declare-function agent-review-console "agent-review" ())
+(defvar herdr-ide--roster)
+(defvar herdr-ide--offline)
+(declare-function herdr-ide--entries "herdr-ide")
+(declare-function herdr-ide-attach "herdr-ide" (pane))
+(declare-function herdr-ide-answer-request "herdr-ide" (pane))
+(declare-function herdr-ide-start "herdr-ide" (dir kind name task))
+(declare-function herdr-ide-console "herdr-ide" ())
 
-(defvar agent-review-tree--use-cache nil)
-(defvar-local agent-review-tree--rendered nil)
+(defvar herdr-ide-tree--use-cache nil)
+(defvar-local herdr-ide-tree--rendered nil)
 
-(defun agent-review-tree--width ()
+(defun herdr-ide-tree--width ()
   (let ((window (get-buffer-window (current-buffer) t)))
     (if window (window-body-width window) treemacs-width)))
 
-(defun agent-review-tree--item (row)
+(defun herdr-ide-tree--item (row)
   (let* ((fields (cadr row))
          (name (aref fields 0))
          (kind (aref fields 1))
          (state (aref fields 2))
-         (width (max 4 (- (agent-review-tree--width) 7)))
+         (width (max 4 (- (herdr-ide-tree--width) 7)))
          (context (string-join (seq-remove #'string-empty-p
                                            (list (aref fields 5) (aref fields 6))) " · "))
          (color (pcase state ("blocked" 'warning) ("working" 'font-lock-keyword-face)
@@ -42,34 +42,34 @@
           (string-join (append fields nil) "  ")
           (propertize "● " 'face color))))
 
-(defun agent-review-tree--items ()
+(defun herdr-ide-tree--items ()
   (append
    (condition-case err
-       (let ((rows (if agent-review-tree--use-cache agent-review--roster
-                     (agent-review--entries))))
-         (setq agent-review-tree--rendered (list (agent-review-tree--width) agent-review--offline rows))
-         (if agent-review--offline
+       (let ((rows (if herdr-ide-tree--use-cache herdr-ide--roster
+                     (herdr-ide--entries))))
+         (setq herdr-ide-tree--rendered (list (herdr-ide-tree--width) herdr-ide--offline rows))
+         (if herdr-ide--offline
              '((offline "Herdr unavailable" "Waiting for the next Herdr snapshot"))
-           (mapcar #'agent-review-tree--item rows)))
+           (mapcar #'herdr-ide-tree--item rows)))
      (error (list (list 'offline "Herdr unavailable" (error-message-string err)))))
    (list (list 'new (propertize "Start agent…" 'face 'shadow))
          (list 'console (propertize "Open Herdr console" 'face 'shadow)))))
 
-(defun agent-review-tree--refresh (rows)
+(defun herdr-ide-tree--refresh (rows)
   "Refresh visible, expanded Herdr rows when their contents or width change."
   (dolist (buffer (buffer-list))
     (when-let* ((window (get-buffer-window buffer t))
                 ((eq (buffer-local-value 'major-mode buffer) 'treemacs-mode)))
       (with-selected-window window
-        (when-let* ((node (treemacs-find-in-dom 'agent-review-herdr))
+        (when-let* ((node (treemacs-find-in-dom 'herdr-ide-herdr))
                     (pos (treemacs-dom-node->position node))
                     ((treemacs-is-node-expanded? pos))
-                    ((not (equal agent-review-tree--rendered
-                                 (list (agent-review-tree--width) agent-review--offline rows)))))
-          (let ((agent-review-tree--use-cache t))
-            (treemacs-update-node 'agent-review-herdr)))))))
+                    ((not (equal herdr-ide-tree--rendered
+                                 (list (herdr-ide-tree--width) herdr-ide--offline rows)))))
+          (let ((herdr-ide-tree--use-cache t))
+            (treemacs-update-node 'herdr-ide-herdr)))))))
 
-(defun agent-review-tree--activate (&optional _arg)
+(defun herdr-ide-tree--activate (&optional _arg)
   (let* ((btn (treemacs-current-button))
          (id (treemacs-button-get btn :key))
          (info (treemacs-button-get btn 'help-echo)))
@@ -80,14 +80,14 @@
           (user-error "Open an editing window in this frame"))
         (select-window window)
         (pcase id
-          ('new (call-interactively #'agent-review-start))
-          ('console (agent-review-console))
-          (_ (unless (assoc id agent-review--roster) (user-error "This agent has left the roster"))
-             (if (equal (aref (cadr (assoc id agent-review--roster)) 2) "blocked")
-                 (agent-review-answer-request id)
-               (agent-review-attach id))))))))
+          ('new (call-interactively #'herdr-ide-start))
+          ('console (herdr-ide-console))
+          (_ (unless (assoc id herdr-ide--roster) (user-error "This agent has left the roster"))
+             (if (equal (aref (cadr (assoc id herdr-ide--roster)) 2) "blocked")
+                 (herdr-ide-answer-request id)
+               (herdr-ide-attach id))))))))
 
-(defun agent-review-tree--click (event)
+(defun herdr-ide-tree--click (event)
   "Activate the Herdr row at EVENT, including clicks on its icon."
   (interactive "e")
   (let* ((pos (event-end event))
@@ -99,33 +99,33 @@
       (when-let* ((btn (treemacs-current-button)))
         (goto-char btn)
         (pcase (treemacs-button-get btn :state)
-          ((or 'treemacs-agent-review-herdr-open 'treemacs-agent-review-herdr-closed)
+          ((or 'treemacs-herdr-ide-herdr-open 'treemacs-herdr-ide-herdr-closed)
            (treemacs-TAB-action))
-          ('treemacs-agent-review-item-closed (agent-review-tree--activate)))))))
+          ('treemacs-herdr-ide-item-closed (herdr-ide-tree--activate)))))))
 
-(defvar-keymap agent-review-tree--mouse-map
+(defvar-keymap herdr-ide-tree--mouse-map
   "<down-mouse-1>" #'ignore
-  "<mouse-1>" #'agent-review-tree--click
+  "<mouse-1>" #'herdr-ide-tree--click
   "<double-mouse-1>" #'ignore)
 
-(defun agent-review-tree--clickable (text)
-  (propertize text 'keymap agent-review-tree--mouse-map 'mouse-face 'highlight))
+(defun herdr-ide-tree--clickable (text)
+  (propertize text 'keymap herdr-ide-tree--mouse-map 'mouse-face 'highlight))
 
-(treemacs-define-leaf-node-type agent-review-item
-  :icon (agent-review-tree--clickable (or (nth 3 item) "  "))
-  :key (car item) :label (agent-review-tree--clickable (nth 1 item))
+(treemacs-define-leaf-node-type herdr-ide-item
+  :icon (herdr-ide-tree--clickable (or (nth 3 item) "  "))
+  :key (car item) :label (herdr-ide-tree--clickable (nth 1 item))
   :more-properties (list 'help-echo (nth 2 item))
-  :ret-action #'agent-review-tree--activate
-  :double-click-action #'agent-review-tree--activate)
+  :ret-action #'herdr-ide-tree--activate
+  :double-click-action #'herdr-ide-tree--activate)
 
-(treemacs-define-entry-node-type agent-review-herdr
-  :key 'agent-review-herdr :label (agent-review-tree--clickable (propertize "Herdr agents" 'face 'treemacs-root-face))
-  :closed-icon (agent-review-tree--clickable treemacs-icon-root-closed)
-  :open-icon (agent-review-tree--clickable treemacs-icon-root-open)
-  :children (agent-review-tree--items)
-  :child-type 'agent-review-item)
+(treemacs-define-entry-node-type herdr-ide-herdr
+  :key 'herdr-ide-herdr :label (herdr-ide-tree--clickable (propertize "Herdr agents" 'face 'treemacs-root-face))
+  :closed-icon (herdr-ide-tree--clickable treemacs-icon-root-closed)
+  :open-icon (herdr-ide-tree--clickable treemacs-icon-root-open)
+  :children (herdr-ide-tree--items)
+  :child-type 'herdr-ide-item)
 
-(treemacs-enable-top-level-extension :extension 'agent-review-herdr :position 'bottom)
+(treemacs-enable-top-level-extension :extension 'herdr-ide-herdr :position 'bottom)
 ;; Existing sidebars already rendered their roots before registration.
 ;; Insert just this extension; a sidebar still initializing will render it normally.
 (dolist (buffer (buffer-list))
@@ -134,13 +134,13 @@
                (bound-and-true-p treemacs-dom)
                (markerp treemacs--projects-end)
                (marker-position treemacs--projects-end)
-               (not (treemacs-find-in-dom 'agent-review-herdr)))
+               (not (treemacs-find-in-dom 'herdr-ide-herdr)))
       (save-excursion
         (goto-char (point-max))
         (let ((end (marker-position treemacs--projects-end)))
           (treemacs-with-writable-buffer
            (unless (bobp) (treemacs--insert-root-separator))
-           (treemacs--render-extension 'agent-review-herdr))
+           (treemacs--render-extension 'herdr-ide-herdr))
           (set-marker treemacs--projects-end end))))))
 
 (dolist (buffer (buffer-list))
@@ -152,13 +152,13 @@
         (while (< (point) (point-max))
           (when-let* ((btn (treemacs-current-button))
                       ((memq (treemacs-button-get btn :state)
-                             '(treemacs-agent-review-herdr-open treemacs-agent-review-herdr-closed
-                               treemacs-agent-review-item-closed))))
+                             '(treemacs-herdr-ide-herdr-open treemacs-herdr-ide-herdr-closed
+                               treemacs-herdr-ide-item-closed))))
             (treemacs-with-writable-buffer
              (with-silent-modifications
                (put-text-property (line-beginning-position) (line-end-position)
-                                  'keymap agent-review-tree--mouse-map))))
+                                  'keymap herdr-ide-tree--mouse-map))))
           (forward-line 1))))))
 
-(provide 'agent-review-treemacs)
-;;; agent-review-treemacs.el ends here
+(provide 'herdr-ide-treemacs)
+;;; herdr-ide-treemacs.el ends here
