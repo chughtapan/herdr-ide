@@ -8,7 +8,7 @@
 (declare-function herdr-ide--entries "herdr-ide")
 (declare-function herdr-ide-attach "herdr-ide" (pane))
 (declare-function herdr-ide-answer-request "herdr-ide" (pane &optional background))
-(declare-function herdr-ide-start "herdr-ide" (dir kind name task))
+(declare-function herdr-ide-start "herdr-ide" (dir kind &optional name task))
 (declare-function herdr-ide-console "herdr-ide" ())
 
 (defvar herdr-ide-tree--use-cache nil)
@@ -52,7 +52,7 @@
              '((offline "Herdr unavailable" "Waiting for the next Herdr snapshot"))
            (mapcar #'herdr-ide-tree--item rows)))
      (error (list (list 'offline "Herdr unavailable" (error-message-string err)))))
-   (list (list 'new (propertize "Start agent…" 'face 'shadow))
+   (list (list 'new (propertize "Start agent" 'face 'shadow))
          (list 'console (propertize "Open Herdr console" 'face 'shadow)))))
 
 (defun herdr-ide-tree--refresh (rows)

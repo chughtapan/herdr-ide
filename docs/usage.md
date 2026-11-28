@@ -54,9 +54,9 @@ the agent is waiting for Enter. Toggle attention updates with
 
 Choose **Open Herdr console** for the full Herdr interface. To start an agent,
 visit a file in its working directory and run `M-x herdr-ide-start`, or choose
-**Start agent…** in Treemacs. Enter the initial task. Use
+**Start agent** in Treemacs. The terminal opens when the agent is ready. Use
 `C-u M-x herdr-ide-start` to choose a different directory or provider for
-this launch. The new agent appears in the roster under its task-derived name.
+this launch.
 
 ## Codex side chats
 

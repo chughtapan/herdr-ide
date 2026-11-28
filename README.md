@@ -33,8 +33,8 @@ once. Emacs downloads the package and activates it on subsequent launches.
 - **Open a conversation.** In `M-x treemacs`, expand **Herdr agents** and
   press `RET` on an agent. Its terminal opens beside your source. Type there
   to continue the main conversation.
-- **Start an agent.** Choose **Start agent…** and enter its task. Herdr IDE
-  names the agent and starts it in the editing buffer’s directory. The default
+- **Start an agent.** Choose **Start agent**. A new terminal opens beside your code
+  in the editing buffer’s directory. Type your first message whenever you’re ready. The default
   provider is Codex. Customize `herdr-ide-default-agent` to change it.
 - **Ask in a side chat.** Select source lines or part of a Magit
   hunk and run `M-x herdr-ide-ask`. The answer appears beside the selection.

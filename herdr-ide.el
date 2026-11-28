@@ -426,21 +426,18 @@
     (concat (string-trim-right stem "-+") "-" (substring (secure-hash 'sha1 pane) 0 8))))
 
 ;;;###autoload
-(defun herdr-ide-start (dir kind name task)
-  "Start KIND in DIR and send TASK when the new agent is ready.
-With a prefix argument, choose the directory and provider.  A nil NAME
-uses a short name derived from the task."
+(defun herdr-ide-start (dir kind &optional name task)
+  "Start KIND in DIR and open its terminal when ready.
+With a prefix argument, choose the directory and provider.
+Lisp callers may supply NAME and an initial TASK to send in the background."
   (interactive
-   (let ((task (read-string "Task for new agent: ")))
-     (list (if current-prefix-arg (read-directory-name "Directory: " default-directory nil t)
-             default-directory)
-           (if current-prefix-arg
-               (completing-read "Agent kind: " '("codex" "claude" "gemini" "opencode")
-                                nil nil nil nil herdr-ide-default-agent)
-             herdr-ide-default-agent)
-           nil task)))
-  (when (or (string-blank-p kind) (string-blank-p task))
-    (user-error "Enter a task and an agent kind"))
+   (if current-prefix-arg
+       (list (read-directory-name "Directory: " default-directory nil t)
+             (completing-read "Agent kind: " '("codex" "claude" "gemini" "opencode")
+                              nil nil nil nil herdr-ide-default-agent))
+     (list default-directory herdr-ide-default-agent)))
+  (when (string-blank-p kind) (user-error "Choose an agent kind"))
+  (when (and task (string-blank-p task)) (setq task nil))
   (when (file-remote-p dir)
     (user-error "Choose a local directory for Herdr"))
   (when (and name (not (let ((case-fold-search nil))
@@ -450,7 +447,7 @@ uses a short name derived from the task."
                                           (expand-file-name dir) "--no-focus"))
          (pane (alist-get 'pane_id (alist-get 'root_pane workspace))))
     (unless (stringp pane) (user-error "Herdr returned no root pane for the new workspace"))
-    (let* ((name (or name (herdr-ide--task-name task pane)))
+    (let* ((name (or name (herdr-ide--task-name (or task kind) pane)))
            (log (generate-new-buffer (format "*Herdr start %s*" name))))
       (make-process
        :name "herdr-start" :buffer log :noquery t :connection-type 'pipe
@@ -462,9 +459,12 @@ uses a short name derived from the task."
                (progn (display-buffer log)
                       (message "Start failed in %s.  See %s" pane (buffer-name log)))
              (kill-buffer log)
-             (condition-case err (herdr-ide--prompt pane task)
-               (error (message "Agent started in %s. Task submission: %s"
-                               pane (error-message-string err))))))))
+             (condition-case err
+                 (if task (herdr-ide--prompt pane task)
+                   (herdr-ide--entries)
+                   (herdr-ide-attach pane))
+               (error (message "%s started. Open it in Treemacs. %s"
+                               name (error-message-string err))))))))
       (message "Starting %s in %s" name pane))))
 
 (defconst herdr-ide--tree-file
