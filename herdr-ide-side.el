@@ -2,7 +2,7 @@
 
 (defcustom herdr-ide-questions-in-side-chats t
   "Send Ask questions to separate Herdr panes. Proposals use the selected agent."
-  :type 'boolean :group 'applications)
+  :type 'boolean :group 'herdr-ide)
 
 (defvar herdr-ide-side--selected (make-hash-table :test #'equal)
   "Parent pane ID to selected side pane ID, or (new . TITLE).")

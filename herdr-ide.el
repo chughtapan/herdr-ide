@@ -3,6 +3,7 @@
 ;; Version: 0.2.0
 ;; Package-Requires: ((emacs "29.1") (treemacs "0") (vterm "0") (magit "0") (websocket "1.12") (transient "0.9.0"))
 ;; Keywords: tools, processes
+;; URL: https://github.com/chughtapan/herdr-ide
 
 ;;; Commentary:
 ;; Open existing Herdr panes from Treemacs and ask about source or Magit hunks
@@ -72,12 +73,21 @@
 (defvar vterm-min-window-width)
 (defvar vterm-buffer-name-string)
 (defvar vterm-kill-buffer-on-exit)
-(defvar herdr-ide-herdr-program
+(defgroup herdr-ide nil
+  "Work with running Herdr agents from Emacs."
+  :group 'tools)
+
+(defcustom herdr-ide-default-agent "codex"
+  "Herdr agent kind used by `herdr-ide-start'."
+  :type 'string :group 'herdr-ide)
+
+(defcustom herdr-ide-herdr-program
   (or (executable-find "herdr")
       (let ((local (expand-file-name "~/.local/bin/herdr")))
         (and (file-executable-p local) local))
       "herdr")
-  "Classic Herdr executable used to inspect and attach to agents.")
+  "Classic Herdr executable used to inspect and attach to agents."
+  :type 'string :group 'herdr-ide)
 
 ;;;; Herdr transport and agent roster
 
@@ -94,9 +104,12 @@
                                         :object-type 'alist :array-type 'list
                                         :null-object nil)))
 
-(defvar-local herdr-ide--pane-id nil)
-(defvar herdr-ide--roster nil)
-(defvar herdr-ide--offline nil)
+(defvar-local herdr-ide--pane-id nil
+  "ID of the Herdr pane attached to this terminal buffer.")
+(defvar herdr-ide--roster nil
+  "Latest agent rows, keyed by pane ID, from a successful snapshot.")
+(defvar herdr-ide--offline nil
+  "Non-nil if the most recent snapshot failed.")
 
 (defun herdr-ide--snapshot (response)
   "Extract the session snapshot from Herdr CLI RESPONSE."
@@ -179,25 +192,30 @@
     (puthash root (car row) herdr-ide--review-panes)))
 
 (defun herdr-ide--review-recipient (directory choose)
-  (let* ((live (seq-remove #'herdr-ide-side--parent (herdr-ide--entries)))
-         (roots (delq nil (mapcar #'herdr-ide--pane-root live)))
+  "Choose a parent agent for DIRECTORY, reusing the last choice unless CHOOSE."
+  (let* ((parents (seq-remove #'herdr-ide-side--parent (herdr-ide--entries)))
+         (by-root (seq-group-by #'herdr-ide--pane-root parents))
+         ;; A Git checkout owns its files. Outside Git, the nearest agent
+         ;; directory wins, so an agent in a subdirectory can handle its files.
          (root (if (vc-git-root directory) directory
-                 (car (sort (seq-filter (lambda (dir) (string-prefix-p dir directory)) roots)
+                 (car (sort (seq-filter (lambda (dir) (and dir (string-prefix-p dir directory)))
+                                        (mapcar #'car by-root))
                             (lambda (a b) (> (length a) (length b)))))))
-         (rows (and root (seq-filter (lambda (row) (equal root (herdr-ide--pane-root row)))
-                                     live)))
-         (last (assoc (gethash root herdr-ide--review-panes) rows))
-         (row (cond ((null rows) (user-error "No live Herdr agent for %s. Start one in this directory or visit a file in its checkout" directory))
-                    ((and last (not choose)) last)
-                    ((null (cdr rows)) (car rows))
-                    (t (let ((choices
-                              (mapcar (lambda (r)
-                                        (cons (format "%s (%s, %s)" (aref (cadr r) 0)
-                                                      (aref (cadr r) 1) (car r)) r))
-                                      rows)))
-                         (cdr (assoc (completing-read "Review agent: " choices nil t)
-                                     choices)))))))
-    row))
+         (rows (and root (cdr (assoc root by-root))))
+         (last (assoc (gethash root herdr-ide--review-panes) rows)))
+    (cond
+     ((null rows)
+      (user-error "No live Herdr agent for %s. Start one here with M-x herdr-ide-start" directory))
+     ((and last (not choose)) last)
+     ((null (cdr rows)) (car rows))
+     (t
+      (let ((choices (mapcar (lambda (row)
+                               (let ((fields (cadr row)))
+                                 (cons (format "%s (%s, %s)" (aref fields 0)
+                                               (aref fields 1) (car row))
+                                       row)))
+                             rows)))
+        (cdr (assoc (completing-read "Review agent: " choices nil t) choices)))))))
 
 (load (expand-file-name "herdr-ide-thread.el"
                         (file-name-directory (or load-file-name buffer-file-name))) nil t)
@@ -399,23 +417,41 @@
   (append (list herdr-ide-herdr-program "agent" "start" name "--kind" kind "--pane" pane)
           (when args (cons "--" args))))
 
+(defun herdr-ide--task-name (task pane)
+  "Make a readable Herdr name from TASK, unique to the new PANE."
+  (let* ((slug (replace-regexp-in-string "[^a-z0-9]+" "-" (downcase task)))
+         (stem (string-trim (truncate-string-to-width slug 23) "-+" "-+")))
+    (unless (string-match-p "\\`[a-z]" stem)
+      (setq stem (truncate-string-to-width (concat "task-" stem) 23)))
+    (concat (string-trim-right stem "-+") "-" (substring (secure-hash 'sha1 pane) 0 8))))
+
+;;;###autoload
 (defun herdr-ide-start (dir kind name task)
-  "Start a named agent in a fresh Herdr workspace at DIR, then send TASK."
+  "Start KIND in DIR and send TASK when the new agent is ready.
+With a prefix argument, choose the directory and provider.  A nil NAME
+uses a short name derived from the task."
   (interactive
-   (list (read-directory-name "Agent directory: " default-directory nil t)
-         (completing-read "Agent kind: " '("codex" "claude" "gemini" "opencode")
-                          nil nil nil nil "codex")
-         (read-string "Agent name: ") (read-string "Initial task: ")))
-  (when (or (string-blank-p name) (string-blank-p kind) (string-blank-p task))
-    (user-error "Enter an agent kind, name and initial task"))
-  (unless (let ((case-fold-search nil))
-            (string-match-p "\\`[a-z][a-z0-9_-]\\{0,31\\}\\'" name))
-    (user-error "Start with a lowercase letter. Use up to 32 lowercase letters, digits, _ or -"))
+   (let ((task (read-string "Task for new agent: ")))
+     (list (if current-prefix-arg (read-directory-name "Directory: " default-directory nil t)
+             default-directory)
+           (if current-prefix-arg
+               (completing-read "Agent kind: " '("codex" "claude" "gemini" "opencode")
+                                nil nil nil nil herdr-ide-default-agent)
+             herdr-ide-default-agent)
+           nil task)))
+  (when (or (string-blank-p kind) (string-blank-p task))
+    (user-error "Enter a task and an agent kind"))
+  (when (file-remote-p dir)
+    (user-error "Choose a local directory for Herdr"))
+  (when (and name (not (let ((case-fold-search nil))
+                         (string-match-p "\\`[a-z][a-z0-9_-]\\{0,31\\}\\'" name))))
+    (user-error "Agent names must start with a lowercase letter and use at most 32 letters, digits, _ or -"))
   (let* ((workspace (herdr-ide--result "workspace" "create" "--cwd"
                                           (expand-file-name dir) "--no-focus"))
          (pane (alist-get 'pane_id (alist-get 'root_pane workspace))))
     (unless (stringp pane) (user-error "Herdr returned no root pane for the new workspace"))
-    (let ((log (generate-new-buffer (format "*Herdr start %s*" name))))
+    (let* ((name (or name (herdr-ide--task-name task pane)))
+           (log (generate-new-buffer (format "*Herdr start %s*" name))))
       (make-process
        :name "herdr-start" :buffer log :noquery t :connection-type 'pipe
        :command (herdr-ide--start-command name kind pane)
@@ -448,10 +484,6 @@
         (setq-local mode-line-format nil)
         (herdr-ide--fit-terminal)
         (herdr-ide-pane-mode 1)))))
-
-;; Drop the indicator installed by earlier versions when reloading in place.
-(setq global-mode-string (delq 'herdr-ide--request-label global-mode-string))
-(force-mode-line-update t)
 
 ;;;; Attention requests and background updates
 
@@ -657,7 +689,7 @@ With BACKGROUND, display the request without moving keyboard focus."
 
 (define-minor-mode herdr-ide-notifications-mode
   "Keep agent activity up to date in Treemacs."
-  :global t :group 'applications
+  :global t :group 'herdr-ide
   (when (timerp herdr-ide--notification-timer)
     (cancel-timer herdr-ide--notification-timer))
   (setq herdr-ide--notification-timer nil)

@@ -7,7 +7,7 @@
 (defvar herdr-ide--offline)
 (declare-function herdr-ide--entries "herdr-ide")
 (declare-function herdr-ide-attach "herdr-ide" (pane))
-(declare-function herdr-ide-answer-request "herdr-ide" (pane))
+(declare-function herdr-ide-answer-request "herdr-ide" (pane &optional background))
 (declare-function herdr-ide-start "herdr-ide" (dir kind name task))
 (declare-function herdr-ide-console "herdr-ide" ())
 
@@ -82,10 +82,11 @@
         (pcase id
           ('new (call-interactively #'herdr-ide-start))
           ('console (herdr-ide-console))
-          (_ (unless (assoc id herdr-ide--roster) (user-error "This agent has left the roster"))
-             (if (equal (aref (cadr (assoc id herdr-ide--roster)) 2) "blocked")
-                 (herdr-ide-answer-request id)
-               (herdr-ide-attach id))))))))
+          (_ (let ((row (assoc id herdr-ide--roster)))
+               (unless row (user-error "This agent has left the roster"))
+               (if (equal (aref (cadr row) 2) "blocked")
+                   (herdr-ide-answer-request id)
+                 (herdr-ide-attach id)))))))))
 
 (defun herdr-ide-tree--click (event)
   "Activate the Herdr row at EVENT, including clicks on its icon."

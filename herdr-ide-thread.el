@@ -13,7 +13,7 @@
 Nil uses Emacs's temporary directory. Set this to an existing directory
 writable by both Emacs and your Herdr agents if their sandboxes require it."
   :type '(choice (const :tag "System temporary directory" nil) directory)
-  :group 'applications)
+  :group 'herdr-ide)
 
 (defvar herdr-ide--threads nil)
 (defvar herdr-ide--reply-timer nil)

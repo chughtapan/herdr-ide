@@ -21,7 +21,8 @@ mouse forwarding live in `herdr-ide-links.el`. The regression suite is
 
 ## Upstream integration
 
-Snapshot proposals use the diff-buffer builder from `claude-code-ide.el`.
+Herdr agent terminals use the side panel from `claude-code-ide.el`. Snapshot
+proposals use its diff-buffer builder.
 Connected Claude panes also use its IDE server, selection tracking, and
 native diff handlers. Its native diff handler returns the decision to Claude
 over the requesting session. Snapshot proposals return candidate text

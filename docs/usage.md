@@ -43,8 +43,7 @@ Review history lasts until Emacs exits. Side chats remain available in Herdr.
 Click an agent in Treemacs or press `RET`. Its terminal opens in the Claude
 Code IDE panel, on the right by default. Customize `claude-code-ide-window-side`
 for its position and `claude-code-ide-focus-on-open` for keyboard focus.
-The terminal uses vterm’s native
-module. Scroll with the wheel or Page Up and Page Down. Click **Back to bottom**
+The terminal uses vterm’s native module. Scroll with the wheel or Page Up and Page Down. Click **Back to bottom**
 to follow output, or use `C-c C-t` to copy text. Click a link or press
 `C-x C-o` to open it. Shift+Left goes to the agent.
 
@@ -53,8 +52,11 @@ the request window to send that choice. **Send key…** handles other keys. **In
 the agent is waiting for Enter. Toggle attention updates with
 `M-x herdr-ide-notifications-mode`.
 
-Choose **Open Herdr console** for the full TUI or **Start agent…** to launch
-from Emacs.
+Choose **Open Herdr console** for the full Herdr interface. To start an agent,
+visit a file in its working directory and run `M-x herdr-ide-start`, or choose
+**Start agent…** in Treemacs. Enter the initial task. Use
+`C-u M-x herdr-ide-start` to choose a different directory or provider for
+this launch. The new agent appears in the roster under its task-derived name.
 
 ## Codex side chats
 
@@ -82,10 +84,19 @@ disconnects it. [Upstream Claude IDE guide](https://github.com/manzaltu/claude-c
 
 ## Install with package.el
 
-Enable MELPA in `package-archives` and run `M-x package-refresh-contents`.
+For a local checkout, enable MELPA in `package-archives` and run
+`M-x package-refresh-contents`.
 Use `C-u M-x package-vc-install-from-checkout`, choose the checkout directory,
 and enter `herdr-ide` at the package-name prompt. If you received a
 release tarball, install it with `M-x package-install-file`.
+
+If the dependencies are already installed, load a checkout directly in your
+init file with the path to your clone.
+
+```elisp
+(add-to-list 'load-path (expand-file-name "~/src/herdr-ide"))
+(require 'herdr-ide)
+```
 
 If Treemacs reports **Herdr unavailable**, try `herdr agent list` in your shell.
 If that succeeds, set `herdr-ide-herdr-program` in your init file to the
