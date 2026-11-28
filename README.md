@@ -45,5 +45,6 @@ once. Emacs downloads the package and activates it on subsequent launches.
 For a Claude pane, choose Emacs in Claude’s `/ide` picker to share selections
 automatically and review Claude’s edits in Ediff.
 
-[Agent routing, edit reviews, and troubleshooting](docs/usage.md) ·
-[Development and upstream credits](docs/development.md)
+[Agent routing, edit reviews, and troubleshooting](docs/usage.md)
+
+The terminal panel and Claude edit reviews use [claude-code-ide.el](https://github.com/manzaltu/claude-code-ide.el/tree/3e742ae7da47ef61091cc45d0f9e11172c376431).
