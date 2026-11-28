@@ -233,27 +233,33 @@
 (defun herdr-ide--terminal (name directory &rest args)
   "Display a live Herdr client in NAME, starting in DIRECTORY with ARGS."
   (require 'vterm)
-  (let ((existing (get-buffer name)))
-    (if (and existing (get-buffer-process existing)
-             (process-live-p (get-buffer-process existing)))
-        (pop-to-buffer existing)
-      (when existing (kill-buffer existing))
-      (let* ((default-directory (or directory default-directory))
-             (vterm-shell (mapconcat #'shell-quote-argument
-                                     (cons herdr-ide-herdr-program args) " "))
-             (vterm-kill-buffer-on-exit nil)
-             (vterm-min-window-width 1)
-             (buffer (vterm name)))
+  (let* ((attached (equal (car args) "agent"))
+         (buffer (get-buffer name)))
+    (when attached (require 'claude-code-ide))
+    (unless (and buffer (get-buffer-process buffer)
+                 (process-live-p (get-buffer-process buffer)))
+      (when buffer (kill-buffer buffer))
+      (let ((default-directory (or directory default-directory))
+            (vterm-shell (mapconcat #'shell-quote-argument
+                                    (cons herdr-ide-herdr-program args) " "))
+            (vterm-kill-buffer-on-exit nil)
+            (vterm-min-window-width 1))
+        ;; vterm initially displays in the selected window. Restore the layout
+        ;; before placing an attached agent in the upstream IDE panel.
+        (setq buffer (if attached (save-window-excursion (vterm name)) (vterm name)))
         (with-current-buffer buffer
           (setq-local mode-line-format nil
                       vterm-min-window-width 1
                       scroll-margin 0
                       hscroll-margin 0
-                      line-spacing 0)
-          (setq-local vterm-buffer-name-string nil)
-          (setq-local vterm-kill-buffer-on-exit nil)
-          (herdr-ide--fit-terminal))
-        buffer))))
+                      line-spacing 0
+                      vterm-buffer-name-string nil
+                      vterm-kill-buffer-on-exit nil))))
+    (if attached
+        (claude-code-ide--display-buffer-in-side-window buffer)
+      (pop-to-buffer buffer))
+    (with-current-buffer buffer (herdr-ide--fit-terminal))
+    buffer))
 
 (defun herdr-ide-console ()
   "Open the full Herdr TUI with its workspace sidebar and pane layout."

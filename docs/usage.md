@@ -40,7 +40,10 @@ Review history lasts until Emacs exits. Side chats remain available in Herdr.
 
 ## Use an agent terminal
 
-Click an agent in Treemacs or press `RET`. Its terminal uses vterm’s native
+Click an agent in Treemacs or press `RET`. Its terminal opens in the Claude
+Code IDE panel, on the right by default. Customize `claude-code-ide-window-side`
+for its position and `claude-code-ide-focus-on-open` for keyboard focus.
+The terminal uses vterm’s native
 module. Scroll with the wheel or Page Up and Page Down. Click **Back to bottom**
 to follow output, or use `C-c C-t` to copy text. Click a link or press
 `C-x C-o` to open it. Shift+Left goes to the agent.
